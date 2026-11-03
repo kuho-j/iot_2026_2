@@ -9,7 +9,7 @@ LocationPermission permission = LocationPermission.denied;
 // 위치 권한 체크
 Future<bool> checkPermission() async {
   // 위치 서비스가 켜졌는지 확인
-  serviceEnabled == await Geolocator.isLocationServiceEnabled();
+  serviceEnabled = await Geolocator.isLocationServiceEnabled();
   if (!serviceEnabled) {
     return false;
   }

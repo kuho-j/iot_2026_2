@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 
 
 // 시작점과 도착점을 받아 도보 경로를 계산하기.
-Future<void> routePolylines(MapsRoutes route, LatLng startPoint, LatLng endPoint) async {
+Future<void> routeWalking(MapsRoutes route, LatLng startPoint, LatLng endPoint) async {
   // 초기화
   route.routes.clear();
 
