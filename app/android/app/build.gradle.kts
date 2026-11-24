@@ -1,7 +1,9 @@
-def localProperties = new Properties()
-def localPropertiesFile = rootProject.file('local.properties')
+import java.util.Properties
+
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
 if (localPropertiesFile.exist()) {
-    localPropertiesFile.withReader('UTF-8') { reader -> localProperties.load(reader)}
+    localPropertiesFile.inputStream().use { stream -> localProperties.load(stream)}
 }
 plugins {
     id("com.android.application")
@@ -32,7 +34,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders += [googleAPIKey: localProperties.getProperty('GOOGLE_API_KEY') ?: ""]
+        manifestPlaceholders["googleAPIKey"] = localProperties.getProperty("GOOGLE_API_KEY") ?: ""
     }
 
     buildTypes {
