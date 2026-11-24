@@ -1,9 +1,21 @@
 #include "Bluetooth.hpp"
 
+// callbacks
 static ServerCallbacks serverCallbacks;
 static CharacteristicCallbacks chrCallbacks;
+
+// service
 static NimBLEService* orientationService;
+
+// characteristics
 static NimBLECharacteristic* orientationCharacteristic;
+static NimBLECharacteristic* servoCharacteristic;
+
+// descriptors
+static NimBLEDescriptor* orientationUserDescriptor;
+static NimBLEDescriptor* servoUserDescriptor;
+
+// advertising
 static NimBLEAdvertising* advertising;
 
 void ServerCallbacks::onConnect(NimBLEServer* server, NimBLEConnInfo& connInfo) {
@@ -24,8 +36,15 @@ void ServerCallbacks::onMTUChange(uint16_t MTU, NimBLEConnInfo& connInfo) {
 }
 
 // for debug
+void CharacteristicCallbacks::onRead(NimBLECharacteristic* Characteristic, NimBLEConnInfo& connInfo) {
+    Serial.printf("characteristic %s\nread value: %s\n",
+        Characteristic->getDescriptorByUUID("2901")->getValue().c_str(),
+        Characteristic->getValue().c_str());
+}
 void CharacteristicCallbacks::onWrite(NimBLECharacteristic* Characteristic, NimBLEConnInfo& connInfo) {
-    Serial.printf("%s : onWrite(), value: %s\n", Characteristic->getUUID().toString().c_str(), Characteristic->getValue().c_str());
+    Serial.printf("characteristic %s\nwrite value: %s\n",
+        Characteristic->getDescriptorByUUID("2901")->getValue().c_str(),
+        Characteristic->getValue().c_str());
 }
 
 void CharacteristicCallbacks::onStatus(NimBLECharacteristic* Characteristic, int code) {
@@ -45,7 +64,7 @@ void CharacteristicCallbacks::onSubscribe(NimBLECharacteristic* Characteristic, 
             } else if (subValue == 3) {
                 str += " Subscribed to notifications and indications for ";
             }
-            str += std::string(Characteristic->getUUID());
+            str += Characteristic->getDescriptorByUUID("2901")->getValue().c_str();
 
             Serial.printf("%s\n", str.c_str());
 }
@@ -59,10 +78,22 @@ void startBLE() {
     orientationServer = NimBLEDevice::createServer();
     orientationServer->setCallbacks(&serverCallbacks);
 
-    orientationService = orientationServer->createService("OrientationService");
+    orientationService = orientationServer->createService(SERVICE_UUID);
+
     orientationCharacteristic = 
-        orientationService->createCharacteristic("OrientationCharacteristic",NIMBLE_PROPERTY::WRITE);
+        orientationService->createCharacteristic(ORIENTATION_CHARACTERISTIC_UUID, NIMBLE_PROPERTY::WRITE);
     orientationCharacteristic->setCallbacks(&chrCallbacks);
+    servoCharacteristic =
+        orientationService->createCharacteristic(SERVO_CHARACTERISTIC_UUID, NIMBLE_PROPERTY::READ);
+    servoCharacteristic->setCallbacks(&chrCallbacks);
+
+    orientationUserDescriptor =
+        orientationCharacteristic->createDescriptor("2901", NIMBLE_PROPERTY::READ);
+    servoUserDescriptor =
+        servoCharacteristic->createDescriptor("2901", NIMBLE_PROPERTY::READ);
+
+    orientationUserDescriptor -> setValue("Orientation");
+    servoUserDescriptor -> setValue("Servo");
 
     advertising = NimBLEDevice::getAdvertising();
     advertising->setName("ESP32-Orientation Server");
