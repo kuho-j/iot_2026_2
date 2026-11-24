@@ -1,3 +1,8 @@
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exist()) {
+    localPropertiesFile.withReader('UTF-8') { reader -> localProperties.load(reader)}
+}
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -27,6 +32,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders += [googleAPIKey: localProperties.getProperty('GOOGLE_API_KEY') ?: ""]
     }
 
     buildTypes {
