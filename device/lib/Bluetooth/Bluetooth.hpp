@@ -28,60 +28,7 @@ public:
     void onSubscribe(NimBLECharacteristic* Characteristic, NimBLEConnInfo& connInfo, uint16_t subValue) override;
 };
 
-// characteristic의 값
-extern float orientationChr, servoChr;
+void startBLE();
 
-// callbacks
-static ServerCallbacks serverCallbacks;
-static CharacteristicCallbacks orientationCallbacks(&orientationChr);
-static CharacteristicCallbacks servoCallbacks(&servoChr);
-
-// service
-static NimBLEService* orientationService;
-
-// characteristics
-static NimBLECharacteristic* orientationCharacteristic;
-static NimBLECharacteristic* servoCharacteristic;
-
-// descriptors
-static NimBLEDescriptor* orientationUserDescriptor;
-static NimBLEDescriptor* servoUserDescriptor;
-
-// advertising
-static NimBLEAdvertising* advertising;
-
-
-inline void startBLE() {
-    if(!Serial) return;
-
-    Serial.printf("Starting NimBLE Server\n");
-    NimBLEDevice::init("ESP32");
-    NimBLEServer* orientationServer = NimBLEDevice::createServer();
-    orientationService = orientationServer->createService(SERVICE_UUID);
-    orientationServer->setCallbacks(&serverCallbacks);
-
-    orientationCharacteristic = 
-        orientationService->createCharacteristic(ORIENTATION_CHARACTERISTIC_UUID, NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY);
-    orientationCharacteristic->setCallbacks(&orientationCallbacks);
-    servoCharacteristic =
-        orientationService->createCharacteristic(SERVO_CHARACTERISTIC_UUID, NIMBLE_PROPERTY::WRITE);
-    servoCharacteristic->setCallbacks(&servoCallbacks);
-
-    orientationUserDescriptor =
-        orientationCharacteristic->createDescriptor("2901", NIMBLE_PROPERTY::READ);
-    servoUserDescriptor =
-        servoCharacteristic->createDescriptor("2901", NIMBLE_PROPERTY::READ);
-
-    orientationUserDescriptor -> setValue("Orientation");
-    servoUserDescriptor -> setValue("Servo");
-
-    orientationServer -> start();
-
-    advertising = NimBLEDevice::getAdvertising();
-    advertising->setName("ESP32-Orientation Server");
-    advertising->addServiceUUID(orientationService->getUUID());
-    advertising->start();
-    Serial.printf("Advertising Started\n");
-}
-
+// send float value via orientation characteristic
 void sendFloat(float message);

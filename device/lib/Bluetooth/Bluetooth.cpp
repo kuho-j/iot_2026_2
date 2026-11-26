@@ -5,7 +5,6 @@
 // 초기화
 float orientationChr, servoChr = 0.0f;
 
-/*
 // callbacks
 static ServerCallbacks serverCallbacks;
 static CharacteristicCallbacks orientationCallbacks(&orientationChr);
@@ -24,14 +23,13 @@ static NimBLEDescriptor* servoUserDescriptor;
 
 // advertising
 static NimBLEAdvertising* advertising;
-*/
 
-/*
+// must call after Serial.begin();, NimBLEDevice::init();
+// start BLE: server, service, characteristics, descriptors.
 void startBLE() {
     if(!Serial) return;
+    if(!NimBLEDevice::isInitialized()) return;
 
-    Serial.printf("Starting NimBLE Server\n");
-    NimBLEDevice::init("ESP32");
     NimBLEServer* orientationServer = NimBLEDevice::createServer();
     orientationService = orientationServer->createService(SERVICE_UUID);
     orientationServer->setCallbacks(&serverCallbacks);
@@ -59,7 +57,6 @@ void startBLE() {
     advertising->start();
     Serial.printf("Advertising Started\n");
 }
-*/
 
 void ServerCallbacks::onConnect(NimBLEServer* server, NimBLEConnInfo& connInfo) {
     Serial.printf("Client conncected:\n%s", connInfo.toString().c_str());
@@ -79,9 +76,19 @@ void ServerCallbacks::onMTUChange(uint16_t MTU, NimBLEConnInfo& connInfo) {
 }
 
 void CharacteristicCallbacks::onRead(NimBLECharacteristic* Characteristic, NimBLEConnInfo& connInfo) {
+    std::vector<uint8_t> transmittedData = Characteristic -> getValue();
+    if (transmittedData.size() >= 4) {
+        memcpy(data, transmittedData.data(), sizeof(float));
     Serial.printf("client reads characteristic %s\nvalue: %.4f\n",
         Characteristic->getDescriptorByUUID("2901")->getValue().c_str(),
         *data);
+    }
+    
+    else {
+        Serial.printf("clients read characteristic %s\ntransmitted data is not float type (list of uint_8): %s",
+        Characteristic->getDescriptorByUUID("2901")->getValue().c_str(),
+        Characteristic->getValue().c_str());
+    }
     
 }
 void CharacteristicCallbacks::onWrite(NimBLECharacteristic* Characteristic, NimBLEConnInfo& connInfo) {
