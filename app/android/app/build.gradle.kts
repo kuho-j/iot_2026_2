@@ -2,7 +2,7 @@ import java.util.Properties
 
 val localProperties = Properties()
 val localPropertiesFile = rootProject.file("local.properties")
-if (localPropertiesFile.exist()) {
+if (localPropertiesFile.exists()) {
     localPropertiesFile.inputStream().use { stream -> localProperties.load(stream)}
 }
 plugins {
@@ -13,7 +13,7 @@ plugins {
 
 android {
     namespace = "com.example.app"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
