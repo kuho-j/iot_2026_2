@@ -1,3 +1,5 @@
+/* 현재 위치 받아오기 */
+
 import 'dart:async';
 
 import 'package:geolocator/geolocator.dart';
