@@ -3,12 +3,12 @@
 - 도보 경로 계산
 */
 
-import 'dart:collection';
+import 'utils.dart';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
+import 'load_manifest.dart';
 
 // 기존 구조 유지를 위한 TravelModes 및 MapsRoutes 클래스
 enum TravelModes { driving, bicycling, transit, walking }
@@ -150,38 +150,6 @@ class MapsRoutes {
     return points;
   }
 }
-
-// api 키를 가져오기 위한 클래스
-class ManifestHelper {
-  static const MethodChannel _platform =
-      MethodChannel('com.example.app.manifest');
-
-  static Future<String?> getMetaData(
-    String key, {
-    bool treatEmptyAsNull = true,
-  }) async {
-    if (key.isEmpty) return null;
-
-    try {
-      final String? value = await _platform.invokeMethod<String>(
-        'getMetaData',
-        {'key': key},
-      );
-
-      if (value == null) return null;
-      if (treatEmptyAsNull && value.trim().isEmpty) return null;
-      return value;
-    } on PlatformException catch (e) {
-      debugPrint('ManifestHelper PlatformException: ${e.message}');
-      return null;
-    }
-  }
-
-  static Future<String?> getGoogleApiKey({bool treatEmptyAsNull = true}) {
-    return getMetaData('googleAPIKey', treatEmptyAsNull: treatEmptyAsNull);
-  }
-}
-
 // 시작점과 도착점을 받아 도보 경로를 계산하기 (파라미터와 Queue<LatLng> 반환 유지)
 Future<Queue<LatLng>> routeWalking(
   MapsRoutes route,
