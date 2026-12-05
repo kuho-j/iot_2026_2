@@ -7,19 +7,19 @@ float orientationChr, servoChr = 0.0f;
 
 // callbacks
 static ServerCallbacks serverCallbacks;
-static CharacteristicCallbacks orientationCallbacks(&orientationChr);
-static CharacteristicCallbacks servoCallbacks(&servoChr);
+static CharacteristicCallbacks orientationServerCallbacks(&orientationChr);
+static CharacteristicCallbacks orientationClientCallbacks(&servoChr);
 
 // service
 static NimBLEService* orientationService;
 
 // characteristics
-static NimBLECharacteristic* orientationCharacteristic;
-static NimBLECharacteristic* servoCharacteristic;
+static NimBLECharacteristic* orientationServerCharacteristic;
+static NimBLECharacteristic* orientationClientCharacteristic;
 
 // descriptors
-static NimBLEDescriptor* orientationUserDescriptor;
-static NimBLEDescriptor* servoUserDescriptor;
+static NimBLEDescriptor* orientationServerUserDescriptor;
+static NimBLEDescriptor* orientationClientUserDescriptor;
 
 // advertising
 static NimBLEAdvertising* advertising;
@@ -34,25 +34,25 @@ void startBLE() {
     orientationService = orientationServer->createService(SERVICE_UUID);
     orientationServer->setCallbacks(&serverCallbacks);
 
-    orientationCharacteristic = 
-        orientationService->createCharacteristic(ORIENTATION_CHARACTERISTIC_UUID, NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY);
-    orientationCharacteristic->setCallbacks(&orientationCallbacks);
-    servoCharacteristic =
-        orientationService->createCharacteristic(SERVO_CHARACTERISTIC_UUID, NIMBLE_PROPERTY::WRITE);
-    servoCharacteristic->setCallbacks(&servoCallbacks);
+    orientationServerCharacteristic = 
+        orientationService->createCharacteristic(ORIENTATION_SERVER_CHARACTERISTIC_UUID, NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY);
+    orientationServerCharacteristic->setCallbacks(&orientationServerCallbacks);
+    orientationClientCharacteristic =
+        orientationService->createCharacteristic(ORIENTATION_CLIENT_CHARACTERISTIC_UUID, NIMBLE_PROPERTY::WRITE);
+    orientationClientCharacteristic->setCallbacks(&orientationClientCallbacks);
 
-    orientationUserDescriptor =
-        orientationCharacteristic->createDescriptor("2901", NIMBLE_PROPERTY::READ);
-    servoUserDescriptor =
-        servoCharacteristic->createDescriptor("2901", NIMBLE_PROPERTY::READ);
+    orientationServerUserDescriptor =
+        orientationServerCharacteristic->createDescriptor("2901", NIMBLE_PROPERTY::READ);
+    orientationClientUserDescriptor =
+        orientationClientCharacteristic->createDescriptor("2901", NIMBLE_PROPERTY::READ);
 
-    orientationUserDescriptor -> setValue("Orientation");
-    servoUserDescriptor -> setValue("Servo");
+    orientationServerUserDescriptor -> setValue("Orientation");
+    orientationClientUserDescriptor -> setValue("Servo");
 
     orientationServer -> start();
 
     advertising = NimBLEDevice::getAdvertising();
-    advertising->setName("ESP32-Orientation Server");
+    advertising->setName("ESP32");
     advertising->addServiceUUID(orientationService->getUUID());
     advertising->start();
     Serial.printf("Advertising Started\n");
@@ -137,5 +137,9 @@ void _sendFloat(float message, NimBLEServer* server, NimBLECharacteristic* chara
 }
 
 void sendFloat(float message) {
-    _sendFloat(message, NimBLEDevice::getServer(), orientationCharacteristic);
+    _sendFloat(message, NimBLEDevice::getServer(), orientationServerCharacteristic);
+}
+
+float getData() {
+    return orientationClientCallbacks.getData();
 }
