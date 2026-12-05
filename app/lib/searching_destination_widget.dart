@@ -41,7 +41,8 @@ class _SearchingDestinationWidgetState extends State<SearchingDestinationWidget>
     });
 
     try {
-      List<Location> locations = await locationFromAddress(trimmedQuery);
+      final locations = await locationFromAddress(trimmedQuery);
+      if(!mounted) return;
 
       final topLocations = locations.take(numLocation).toList();
       List<SearchPlaceItem> tempResults = [];
@@ -93,9 +94,11 @@ class _SearchingDestinationWidgetState extends State<SearchingDestinationWidget>
       });
     }
     finally {
+      if(mounted) {
       setState(() {
         _isLoading = false;
       });
+    }
     }
   }
 
