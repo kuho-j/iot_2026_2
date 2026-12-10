@@ -1,7 +1,6 @@
 import 'dart:collection';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'searching_destination_widget.dart';
-//import 'route_renderer_modified.dart';
 import 'route.dart';
 import 'package:material_ui/material_ui.dart';
 import 'location.dart';
