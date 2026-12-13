@@ -3,8 +3,8 @@
 #include "DRV2605.hpp"
 #include "BNO055.hpp"
 #include "Servo.hpp"
-#define SDA 1
-#define SCL 2
+#define SDA 6
+#define SCL 5
 #define SERVO_PIN 10
 #define UPDATE_RATE_MS 1000
 
@@ -34,7 +34,7 @@ void loop() {
         deviceOrientation = getOrientation_x();
         destinationOrientation = getData();
         sendFloat(deviceOrientation);
-        servoDegree = (static_cast<int>(destinationOrientation - deviceOrientation) + 360) % 360;
+        servoDegree = static_cast<int>(deviceOrientation - destinationOrientation + 90) % 360;
 
         // 만약 각도가 한번에 많이 바뀐다면 진동
         if (abs(servoDegree - prevDegree) > 180) {
