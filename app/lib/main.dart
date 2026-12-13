@@ -157,6 +157,7 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 }
 
+
 class WalkingScreen extends StatefulWidget {
   const WalkingScreen({super.key});
 
@@ -167,8 +168,6 @@ class WalkingScreen extends StatefulWidget {
 class _WalkingScreenState extends State<WalkingScreen> {
   static const double arrivalThreshold = 5.0; // m
   static const Duration pollingInterval = Duration(seconds: 2);
-
-  // TODO: 실제 BLE UUID 입력
 
   Timer? _locationTimer;
 
@@ -187,12 +186,10 @@ class _WalkingScreenState extends State<WalkingScreen> {
   @override
   void initState() {
     super.initState();
-
     _initializeNavigation();
   }
 
-  // 경로 안내 초기화
-  Future<void> _initializeNavigation() async {
+  void _initializeNavigation() {
     if (routed_points.isEmpty) {
       setState(() {
         _message = '경로가 없습니다.';
@@ -206,58 +203,17 @@ class _WalkingScreenState extends State<WalkingScreen> {
       _message = '경로 안내를 시작합니다.';
     });
 
-    // 첫 방위각 전송
-    await _sendAzimuth();
+    // 즉시 첫 위치 확인 및 방위각 전송
+    _pollLocation();
 
-    if (!mounted) return;
-
-    // 즉시 위치 확인
-    await _pollLocation();
-
-    if (!mounted || _isFinished) return;
-
-    // 이후 주기적 위치 확인
+    // 이후 2초마다 위치 확인 및 방위각 전송
     _locationTimer = Timer.periodic(
       pollingInterval,
       (_) => _pollLocation(),
     );
   }
 
-  // 현재 경로의 방위각을 BLE로 전송
-  Future<void> _sendAzimuth() async {
-    if (routed_points.length < 2) return;
-
-    final start = routed_points.first;
-    final end = routed_points.second;
-
-    final azimuth = calculateAzimuth(start, end);
-
-    if (!mounted) return;
-
-    setState(() {
-      _currentAzimuth = azimuth;
-    });
-
-    try {
-      if (!ble.isConnected) {
-        throw StateError('Bluetooth is not connected');
-      }
-
-      await ble.writeFloat(
-        serviceUUID,
-        clientUUID,
-        azimuth,
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _errorMessage = '방위각 전송 실패: $e';
-      });
-    }
-  }
-
-  // 현재 위치 폴링
+  // GPS 위치 확인 -> 도착 판정 -> 방위각 전송
   Future<void> _pollLocation() async {
     if (_isPolling || _isFinished || !mounted) return;
 
@@ -275,69 +231,104 @@ class _WalkingScreenState extends State<WalkingScreen> {
         return;
       }
 
+      // 현재 GPS 위치 갱신
       setState(() {
         _currentLocation = location;
         _errorMessage = null;
       });
 
-      // 현재 위치를 기준으로 도착 여부 확인
-      await _checkArrival(location);
+      // 현재 목표 노드까지 거리 확인 및 큐 갱신
+      _checkArrival(location);
+
+      if (!mounted || _isFinished) return;
+
+      // 현재 위치에서 새로운 목표 노드까지 방위각 전송
+      await _sendAzimuth(location);
 
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || _isFinished) return;
 
       setState(() {
-        _errorMessage = '위치 확인 실패: $e';
+        _errorMessage = '위치 확인 또는 BLE 전송 실패: $e';
       });
     } finally {
       _isPolling = false;
     }
   }
 
-  // 목표 좌표 도착 여부 확인
-  Future<void> _checkArrival(LatLng location) async {
+  // 현재 위치에서 목표 노드까지 거리 계산
+  void _checkArrival(LatLng location) {
     if (routed_points.isEmpty) {
       _finishNavigation();
       return;
     }
 
+    // GPS 오차 등에 의해 여러 노드가 5m 이내에
+    // 들어와 있는 경우 연속 처리
+    while (routed_points.isNotEmpty) {
+      final target = routed_points.first;
+
+      final distance = calculateDistance(
+        location,
+        target,
+      );
+
+      if (distance > arrivalThreshold) {
+        setState(() {
+          _distanceToNext = distance;
+        });
+        break;
+      }
+
+      // 목표 노드에 도착했으므로 큐에서 제거
+      final arrivedPoint = routed_points.removeFirst();
+
+      if (mounted) {
+        setState(() {
+          _message =
+              '좌표 ${_formatPoint(arrivedPoint)}에 도착';
+        });
+      }
+    }
+
+    // 모든 목표 노드에 도착
+    if (routed_points.isEmpty) {
+      _finishNavigation();
+    }
+  }
+
+  // 현재 GPS 위치 -> 현재 목표 노드 방위각 전송
+  Future<void> _sendAzimuth(LatLng location) async {
+    if (routed_points.isEmpty || _isFinished) return;
+
     final target = routed_points.first;
-    final distance = calculateDistance(location, target);
+
+    final azimuth = calculateAzimuth(
+      location,
+      target,
+    );
 
     if (!mounted) return;
 
     setState(() {
-      _distanceToNext = distance;
+      _currentAzimuth = azimuth;
     });
 
-    if (distance > arrivalThreshold) return;
-
-    // 목표 지점 도착
-    final arrivedPoint = routed_points.removeFirst();
-
-    setState(() {
-      _message =
-          '좌표 (${arrivedPoint.latitude}, '
-          '${arrivedPoint.longitude})에 도착';
-    });
-
-    // 모든 경로 지점을 통과한 경우
-    if (routed_points.isEmpty) {
-      _finishNavigation();
+    if (!ble.isConnected) {
+      setState(() {
+        _errorMessage = 'Bluetooth is not connected';
+      });
       return;
     }
 
-    // 다음 목표까지 거리 갱신
-    setState(() {
-      _distanceToNext =
-          calculateDistance(location, routed_points.first);
-    });
-
-    // 새로운 경로 방위각 전송
-    await _sendAzimuth();
+    await ble.writeFloat(
+      serviceUUID,
+      clientUUID,
+      azimuth,
+    );
   }
 
-  // 안내 종료
+  // 경로 안내 종료
   void _finishNavigation() {
     _locationTimer?.cancel();
 
@@ -373,7 +364,6 @@ class _WalkingScreenState extends State<WalkingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 최종 목적지
             Text(
               _destination == null
                   ? '목적지 정보가 없습니다.'
@@ -387,7 +377,6 @@ class _WalkingScreenState extends State<WalkingScreen> {
 
             const SizedBox(height: 30),
 
-            // 현재 상태
             Text(
               _message,
               style: const TextStyle(fontSize: 17),
@@ -395,7 +384,6 @@ class _WalkingScreenState extends State<WalkingScreen> {
 
             const SizedBox(height: 24),
 
-            // 현재 위치
             Text(
               '현재 위치: '
               '${_currentLocation == null
@@ -405,7 +393,6 @@ class _WalkingScreenState extends State<WalkingScreen> {
 
             const SizedBox(height: 12),
 
-            // 다음 목표 좌표
             Text(
               '다음 목표: '
               '${routed_points.isEmpty
@@ -415,14 +402,12 @@ class _WalkingScreenState extends State<WalkingScreen> {
 
             const SizedBox(height: 12),
 
-            // 남은 경로 지점
             Text(
               '남은 경로 지점: ${routed_points.length}개',
             ),
 
             const SizedBox(height: 12),
 
-            // 다음 목표까지 거리
             Text(
               '다음 목표까지 거리: '
               '${_distanceToNext == null
@@ -432,7 +417,6 @@ class _WalkingScreenState extends State<WalkingScreen> {
 
             const SizedBox(height: 12),
 
-            // 현재 방위각
             Text(
               '방위각: '
               '${_currentAzimuth == null
@@ -463,4 +447,3 @@ class _WalkingScreenState extends State<WalkingScreen> {
     );
   }
 }
-
