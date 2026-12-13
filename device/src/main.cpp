@@ -36,6 +36,21 @@ void loop() {
         sendFloat(deviceOrientation);
         servoDegree = static_cast<int>(deviceOrientation - destinationOrientation + 90) % 360;
 
+        // 만약 각도가 0~180도가 사이가 아니라면
+        // 보정 후 진동
+        
+        if (servoDegree > 270) {
+            servoDegree = 0;
+            turnAround = true;
+            drv.go();
+        }
+        else if (servoDegree > 180) {
+            servoDegree = 180;
+            turnAround = true;
+            drv.go();
+        }
+
+
         // 만약 각도가 한번에 많이 바뀐다면 진동
         if (abs(servoDegree - prevDegree) > 180) {
             turnAround = true;

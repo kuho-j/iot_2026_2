@@ -7,6 +7,7 @@ import 'searching_destination_widget.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'utils.dart';
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 
 String serverUUID = "7092d54d-464d-4b76-a4c6-a1bbe5ed86b5";
 String clientUUID = "053cb7e8-d2e7-40a6-b69b-5152a7eecc8c";
@@ -166,7 +167,7 @@ class WalkingScreen extends StatefulWidget {
 }
 
 class _WalkingScreenState extends State<WalkingScreen> {
-  static const double arrivalThreshold = 5.0; // m
+  static const double arrivalThreshold = 20.0; // m
   static const Duration pollingInterval = Duration(seconds: 2);
 
   Timer? _locationTimer;
@@ -298,35 +299,41 @@ class _WalkingScreenState extends State<WalkingScreen> {
   }
 
   // 현재 GPS 위치 -> 현재 목표 노드 방위각 전송
-  Future<void> _sendAzimuth(LatLng location) async {
-    if (routed_points.isEmpty || _isFinished) return;
+Future<void> _sendAzimuth(LatLng location) async {
+  if (routed_points.isEmpty || _isFinished) return;
 
-    final target = routed_points.first;
+  final target = routed_points.first;
+  final azimuth = calculateAzimuth(location, target);
 
-    final azimuth = calculateAzimuth(
-      location,
-      target,
-    );
+  if (!mounted) return;
 
-    if (!mounted) return;
+  setState(() {
+    _currentAzimuth = azimuth;
+  });
 
-    setState(() {
-      _currentAzimuth = azimuth;
-    });
+  debugPrint('[BLE] Before write: ${ble.isConnected}');
 
-    if (!ble.isConnected) {
-      setState(() {
-        _errorMessage = 'Bluetooth is not connected';
-      });
-      return;
-    }
-
+  try {
     await ble.writeFloat(
       serviceUUID,
       clientUUID,
       azimuth,
     );
+
+    debugPrint('[BLE] Write success: $azimuth');
+
+  } catch (e, stackTrace) {
+    debugPrint('[BLE] Write failed: $e');
+    debugPrint('[BLE] After failure: ${ble.isConnected}');
+    debugPrintStack(stackTrace: stackTrace);
+
+    if (!mounted) return;
+
+    setState(() {
+      _errorMessage = 'BLE Write 실패: $e';
+    });
   }
+}
 
   // 경로 안내 종료
   void _finishNavigation() {
