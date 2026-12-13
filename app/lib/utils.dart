@@ -7,7 +7,6 @@
 import 'dart:collection';
 export 'dart:collection';
 import 'dart:math';
-import 'package:flutter/foundation.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 const double DEG2RAD = pi / 180.0;

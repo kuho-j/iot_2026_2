@@ -1,5 +1,4 @@
 // api 키를 가져오기 위한 헤더
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 class ManifestHelper {
@@ -22,7 +21,6 @@ class ManifestHelper {
       if (treatEmptyAsNull && value.trim().isEmpty) return null;
       return value;
     } on PlatformException catch (e) {
-      debugPrint('ManifestHelper PlatformException: ${e.message}');
       return null;
     }
   }

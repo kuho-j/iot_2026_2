@@ -5,7 +5,6 @@
 
 import 'utils.dart';
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'load_manifest.dart';
@@ -26,7 +25,6 @@ class MapsRoutes {
     routeCoordinates.clear();
 
     if (points.length < 2) {
-      debugPrint('[Routes API] 시작점과 도착점 2개 이상이 필요합니다.');
       return;
     }
 
@@ -68,9 +66,6 @@ class MapsRoutes {
 
 
       if (response.statusCode != 200) {
-        debugPrint(
-          '[Routes API] 요청 실패 (${response.statusCode}): ${response.body}',
-        );
         return;
       }
 
@@ -79,7 +74,6 @@ class MapsRoutes {
       final List<dynamic>? routes = data['routes'] as List<dynamic>?;
 
       if (routes == null || routes.isEmpty) {
-        debugPrint('[Routes API] 경로 결과가 비어 있습니다: ${response.body}');
         return;
       }
 
@@ -90,17 +84,12 @@ class MapsRoutes {
       final String? encodedPolyline = polyline?['encodedPolyline'] as String?;
 
       if (encodedPolyline == null || encodedPolyline.isEmpty) {
-        debugPrint('[Routes API] encodedPolyline이 없습니다.');
         return;
       }
 
       routeCoordinates.addAll(_decodePolyline(encodedPolyline));
-      debugPrint('[Routes API] 성공: ${routeCoordinates.length}개 좌표 수집');
-    } catch (e, stackTrace) {
-      debugPrint('[Routes API] 예외 발생: $e');
-      debugPrint('$stackTrace');
+    } catch(e){}
     }
-  }
 
   String _mapTravelMode(TravelModes? mode) {
     switch (mode) {
@@ -162,7 +151,6 @@ Future<Queue<LatLng>> routeWalking(
       await ManifestHelper.getMetaData('googleAPIKey');
 
   if (apiKey == null) {
-    debugPrint('[Routes API] Google API Key를 가져오지 못했습니다.');
     return route.routeCoordinates;
   }
 
