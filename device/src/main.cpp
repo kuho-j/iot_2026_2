@@ -6,7 +6,7 @@
 #define SDA 6
 #define SCL 5
 #define SERVO_PIN 10
-#define UPDATE_RATE_MS 1000
+#define UPDATE_RATE_MS 10
 
 unsigned long prevTime = 0;
 int servoDegree;
@@ -30,11 +30,16 @@ void setup() {
 
 void loop() {
     if (millis() - prevTime > UPDATE_RATE_MS) {
+        prevTime = millis();
         if (!turnAround) prevDegree = servoDegree;
         deviceOrientation = getOrientation_x();
         destinationOrientation = getData();
         sendFloat(deviceOrientation);
-        servoDegree = static_cast<int>(deviceOrientation - destinationOrientation + 90) % 360;
+        servoDegree = (180 + 360 - static_cast<int>(destinationOrientation - deviceOrientation + 90 + 360) % 360) % 360;
+
+        Serial.print(destinationOrientation);
+        Serial.print(" ");
+        Serial.println(deviceOrientation);
 
         // 만약 각도가 0~180도가 사이가 아니라면
         // 보정 후 진동
@@ -52,7 +57,7 @@ void loop() {
 
 
         // 만약 각도가 한번에 많이 바뀐다면 진동
-        if (abs(servoDegree - prevDegree) > 180) {
+        if (abs(servoDegree - prevDegree) >= 180) {
             turnAround = true;
             drv.go();
             servo.write(prevDegree);
